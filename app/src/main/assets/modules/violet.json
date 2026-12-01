@@ -1,0 +1,2 @@
+{"id":"violet","name":"Warna Sistem Ungu","author":"Lapis","desc":"Palet warna dinamis sistem jadi ungu. Hanya Pixel/AOSP Android 12+.","tags":["warna","eksperimental"],
+"set":[{"table":"secure","key":"theme_customization_overlay_packages","value":"{\"android.theme.customization.system_palette\":\"7C5CFF\",\"android.theme.customization.accent_color\":\"7C5CFF\"}"}]}

@@ -1,0 +1,2 @@
+{"id":"mulus","name":"Mulus (Hz tinggi)","author":"Lapis","desc":"Minta refresh rate layar 90-120 Hz. Bergantung HP; sebagian merek mengabaikannya.","tags":["layar","eksperimental"],
+"set":[{"table":"system","key":"min_refresh_rate","value":"90"},{"table":"system","key":"peak_refresh_rate","value":"120"}]}

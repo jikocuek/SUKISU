@@ -1,0 +1,2 @@
+{"id":"teks","name":"Teks Nyaman","author":"Lapis","desc":"Ukuran font sistem 1.1x supaya lebih enak dibaca.","tags":["font"],
+"set":[{"table":"system","key":"font_scale","value":"1.1"}]}

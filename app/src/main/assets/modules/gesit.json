@@ -1,0 +1,2 @@
+{"id":"gesit","name":"Gesit","author":"Lapis","desc":"Semua animasi sistem dipercepat 2x, HP terasa lebih responsif.","tags":["animasi"],
+"set":[{"table":"global","key":"window_animation_scale","value":"0.5"},{"table":"global","key":"transition_animation_scale","value":"0.5"},{"table":"global","key":"animator_duration_scale","value":"0.5"}]}

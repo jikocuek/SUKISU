@@ -1,0 +1,112 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ac:150,130,255;--mu:rgba(255,255,255,.62);--dim:rgba(255,255,255,.36);--ln:rgba(255,255,255,.09)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:#000;color:#fff;font-family:system-ui,Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+body{padding:22px 18px 110px;background:radial-gradient(90% 40% at 50% -5%,rgba(var(--ac),.35),transparent 70%),#000;background-repeat:no-repeat}
+textarea,code{-webkit-user-select:text;user-select:text}
+header{margin-bottom:16px}
+.logo{font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:36px;letter-spacing:-.02em}
+.logo::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:rgb(var(--ac));margin-left:5px}
+.sub{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mu);margin-top:6px;font-weight:700}
+.banner{padding:12px 16px;border-radius:18px;font-size:13px;font-weight:600;margin-bottom:18px;border:1px solid var(--ln)}
+.banner.ok{background:rgba(52,211,153,.14);color:#6ee7b7}
+.banner.no{background:rgba(251,113,133,.14);color:#fda4af}
+.card{padding:18px;border-radius:24px;margin-bottom:14px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid var(--ln);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.card.on{border-color:rgba(var(--ac),.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 28px rgba(var(--ac),.25)}
+.card h3{font-family:Georgia,serif;font-size:20px;letter-spacing:-.01em}
+.card p{color:var(--mu);font-size:13.5px;line-height:1.45;margin-top:6px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tags span{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,.1);color:var(--mu)}
+.act{display:flex;gap:10px;margin-top:14px}
+.btn{padding:11px 22px;border-radius:30px;border:0;background:#fff;color:#000;font:inherit;font-weight:700;font-size:13.5px;transition:transform .2s,opacity .2s}
+.btn:active{transform:scale(.94)}.btn:disabled{opacity:.5}
+.btn.off{background:rgba(var(--ac),.9);color:#fff}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff}
+.sec{display:none}.sec.on{display:block}
+h2{font-family:Georgia,serif;font-size:24px;margin:4px 0 10px}
+.note{color:var(--mu);font-size:13.5px;line-height:1.55;margin-bottom:12px}
+code{display:block;padding:14px;border-radius:16px;background:rgba(255,255,255,.08);font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.5;word-break:break-all;margin:10px 0;border:1px solid var(--ln)}
+ol{padding-left:20px;color:var(--mu);font-size:13.5px;line-height:1.7;margin-bottom:10px}
+textarea{width:100%;height:230px;border-radius:18px;border:1px solid var(--ln);background:rgba(255,255,255,.07);color:#fff;padding:14px;font-family:ui-monospace,Menlo,monospace;font-size:12px;outline:none;resize:none}
+nav{position:fixed;left:18px;right:18px;bottom:16px;height:62px;border-radius:31px;display:flex;padding:6px;background:rgba(24,24,30,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.6)}
+nav button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border-radius:26px;transition:background .25s,color .25s}
+nav button.on{background:rgba(255,255,255,.18);color:#fff}
+#toast{position:fixed;left:50%;top:60px;transform:translate(-50%,-20px);opacity:0;padding:11px 20px;border-radius:30px;background:rgba(40,40,50,.95);border:1px solid rgba(255,255,255,.15);font-size:13px;font-weight:600;transition:.35s;pointer-events:none;max-width:88%;text-align:center;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.empty{text-align:center;color:var(--mu);padding:50px 0}
+</style></head><body>
+<header><div class="logo">Lapis</div><div class="sub">Modul tampilan · tanpa root</div></header>
+<div id="stat" class="banner"></div>
+
+<section id="s0" class="sec on"><div id="mods"></div></section>
+
+<section id="s1" class="sec">
+ <h2>Impor modul</h2>
+ <p class="note">Tempel JSON modul. Hanya key di daftar putih yang dijalankan, sisanya dilewati.</p>
+ <textarea id="ta" spellcheck="false">{
+ "id": "modulku",
+ "name": "Modul Ku",
+ "desc": "Deskripsi singkat",
+ "set": [
+  {"table":"global","key":"window_animation_scale","value":"0.6"}
+ ],
+ "wallpaper": {
+  "colors": ["#0f0c29","#302b63","#24243e"],
+  "angle": 120,
+  "glow": [{"x":0.2,"y":0.15,"r":0.7,"color":"#7c5cff"}]
+ }
+}</textarea>
+ <div class="act"><button class="btn" id="add">Tambah modul</button></div>
+ <p class="note" style="margin-top:18px">Key yang diizinkan:</p>
+ <code id="keys"></code>
+</section>
+
+<section id="s2" class="sec">
+ <h2>Setup sekali saja</h2>
+ <p class="note">Tanpa root, Lapis butuh izin khusus yang hanya bisa diberikan lewat ADB. Cukup sekali.</p>
+ <ol>
+  <li>Aktifkan <b>Opsi pengembang</b> lalu <b>Debugging USB</b> (di Xiaomi/HyperOS aktifkan juga "Debug USB (setelan keamanan)").</li>
+  <li>Sambungkan ke PC (atau pakai ADB nirkabel dari HP lain/Termux) dan jalankan perintah ini:</li>
+ </ol>
+ <code id="cmd"></code>
+ <div class="act"><button class="btn" id="cp">Salin perintah</button><button class="btn ghost" id="rc">Cek ulang</button></div>
+ <p class="note" style="margin-top:18px">Mematikan modul mengembalikan setting ke nilai semula. Wallpaper tidak dikembalikan otomatis.</p>
+</section>
+
+<nav><button class="on">Modul</button><button>Impor</button><button>Setup</button></nav>
+<div id="toast"></div>
+<script>
+const $=i=>document.getElementById(i);
+const N=window.Native;
+let cbs={},n=0;
+const call=(fn,id)=>new Promise(r=>{const c=++n;cbs[c]=r;N[fn](id,c)});
+window.onRes=(c,m)=>{const f=cbs[c];delete cbs[c];f&&f(m)};
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t.x);t.x=setTimeout(()=>t.classList.remove('on'),3000)}
+const msg=r=>{toast(r.slice(r.indexOf(':')+1));return r.startsWith('OK:')};
+function status(){const s=JSON.parse(N.status());const b=$('stat');b.className='banner '+(s.granted?'ok':'no');
+ b.textContent=s.granted?'Izin aktif · modul siap dijalankan':'Izin belum aktif · buka tab Setup';
+ $('cmd').textContent='adb shell pm grant '+s.pkg+' android.permission.WRITE_SECURE_SETTINGS'}
+function card(m){const d=document.createElement('div');d.className='card'+(m.on?' on':'');
+ const h=document.createElement('h3');h.textContent=m.name;
+ const p=document.createElement('p');p.textContent=m.desc||'';
+ const tg=document.createElement('div');tg.className='tags';
+ (m.tags||[]).forEach(t=>{const s=document.createElement('span');s.textContent=t;tg.append(s)});
+ const r=document.createElement('div');r.className='act';
+ const b=document.createElement('button');b.className='btn'+(m.on?' off':'');b.textContent=m.on?'Matikan':'Aktifkan';
+ b.onclick=async()=>{b.disabled=true;b.textContent='Memproses…';msg(await call(m.on?'disable':'enable',m.id));status();load()};
+ r.append(b);
+ if(!m.builtin){const x=document.createElement('button');x.className='btn ghost';x.textContent='Hapus';x.onclick=()=>{msg(N.removeModule(m.id));load()};r.append(x)}
+ d.append(h,p);if(tg.children.length)d.append(tg);d.append(r);return d}
+function load(){const c=$('mods');c.innerHTML='';const l=JSON.parse(N.list());
+ if(!l.length){c.innerHTML='<div class="empty">Belum ada modul</div>';return}
+ l.forEach(m=>c.append(card(m)))}
+function tab(i){document.querySelectorAll('.sec').forEach((s,k)=>s.classList.toggle('on',k==i));
+ document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k==i));window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach((b,k)=>b.onclick=()=>tab(k));
+$('add').onclick=()=>{if(msg(N.addModule($('ta').value))){load();tab(0)}};
+$('cp').onclick=()=>N.copy($('cmd').textContent);
+$('rc').onclick=()=>{status();toast($('stat').classList.contains('ok')?'Izin aktif':'Izin belum aktif')};
+if(N){$('keys').textContent=N.allowedKeys();status();load()}else{$('mods').innerHTML='<div class="empty">Buka lewat aplikasi Lapis</div>'}
+</script></body></html>
