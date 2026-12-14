@@ -1,0 +1,162 @@
+# Satu-satunya workflow: build ksud (arm64) + Manager, gabung, tanda tangan -> APK siap install.
+# Jalankan: tab Actions -> "Build APK" -> Run workflow (atau otomatis tiap push ke main/master).
+# Hasil: Artifact "FinaSU-apk" dan file .apk langsung di tab Releases.
+#
+# Opsional (Settings -> Secrets -> Actions): KEYSTORE (base64 .jks), KEYSTORE_PASSWORD, KEY_ALIAS,
+# KEY_PASSWORD. Tanpa secret, workflow membuat keystore sementara (APK tetap jalan, tetapi tanda
+# tangannya berbeda tiap build, jadi update-in-place antar build tidak bisa).
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'website/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Setup Rust
+        run: |
+          rustup update stable
+          rustup target add aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: userspace/ksud
+          cache-targets: false
+
+      - name: Setup NDK r29
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r29
+
+      # ---- Opsional: payload Sui (gagal tidak menghentikan build) ----
+      - name: Build Sui payload
+        id: sui
+        continue-on-error: true
+        run: |
+          set -e
+          ndk=$(sed -n 's/^android\.ndkVersion=//p' userspace/sui/gradle.properties)
+          test -n "$ndk"
+          SDKMANAGER="${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER=$(command -v sdkmanager)
+          yes | "$SDKMANAGER" --install "ndk;$ndk" >/dev/null
+          cd userspace/sui
+          chmod +x gradlew
+          ./gradlew zipRelease --console=plain
+          zip=$(ls -t out/*.zip | head -1)
+          version=$(sed -n 's/^version=//p' payload-version.txt)
+          version_code=$(sed -n 's/^version_code=//p' payload-version.txt)
+          cd ../..
+          python3 userspace/sui/package.py \
+            --zip "userspace/sui/$zip" \
+            --target aarch64 \
+            --assets userspace/ksud/bin/aarch64 \
+            --version "$version" \
+            --version-code "$version_code" \
+            --force
+
+      # ---- Opsional: FolkZygisk (gagal tidak menghentikan build) ----
+      - name: Build FolkZygisk
+        continue-on-error: true
+        env:
+          NDK_PATH: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          set -e
+          make -C userspace/folkzygisk BUILD_TYPE=release ARCHS="arm64-v8a armeabi-v7a" NDK_PATH="$NDK_PATH"
+          python3 userspace/folkzygisk/package.py \
+            --stage userspace/folkzygisk/build/stage/release \
+            --assets userspace/ksud/bin/aarch64 \
+            --target aarch64
+
+      - name: Build ksud (arm64)
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          source .github/scripts/setup-rust-build.sh aarch64-linux-android 26
+          cargo build --target "$TRIPLE" --release --manifest-path ./userspace/ksud/Cargo.toml
+
+      - name: Build Manager (release, arm64)
+        working-directory: manager
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --console=plain
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "SIGN_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+            echo "SIGN_STORE_PASS=$KS_PASS" >> "$GITHUB_ENV"
+            echo "SIGN_KEY_PASS=${KS_KEYPASS:-$KS_PASS}" >> "$GITHUB_ENV"
+            echo "Memakai keystore dari secrets."
+          else
+            PASS=$(openssl rand -hex 16)
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -alias fina -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=FinaSU" \
+              -storetype PKCS12 -keystore "$RUNNER_TEMP/release.jks"
+            echo "SIGN_ALIAS=fina" >> "$GITHUB_ENV"
+            echo "SIGN_STORE_PASS=$PASS" >> "$GITHUB_ENV"
+            echo "SIGN_KEY_PASS=$PASS" >> "$GITHUB_ENV"
+            echo "Tidak ada secrets: memakai keystore sementara."
+          fi
+          echo "SIGN_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Inject ksud, align 16KB, sign
+        run: |
+          python3 repack_apk.py repack \
+            -b release -t release -a arm64-v8a \
+            -K "$SIGN_KEYSTORE" -A "$SIGN_ALIAS" \
+            -P "$SIGN_STORE_PASS" -S "$SIGN_KEY_PASS" \
+            --strip
+          ls -lh dist/*.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: FinaSU-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish to Releases
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: FinaSU build ${{ github.run_number }}
+          files: dist/*.apk
